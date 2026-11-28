@@ -152,6 +152,7 @@ input:focus{border-color:var(--cyan)}
 .toggles{display:flex;gap:6px;margin-top:10px}.toggles button{flex:1;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:#0b0e1c;color:var(--text);font-weight:700;font-size:12.5px}.toggles button.off{color:var(--muted);opacity:.6}
 .credit{margin-top:12px;font-size:12px;color:var(--muted)}
 .res{display:flex;gap:10px;margin-bottom:12px}
+.tlrow{font-size:20px;letter-spacing:2px;margin:-4px 0 10px;line-height:1.3;word-break:break-all}.tlrow small{display:block;font-size:11px;letter-spacing:.1em;color:var(--muted);text-transform:uppercase;margin-bottom:2px}
 .res div{flex:1;background:#0b0e1c;border:1px solid var(--line);border-radius:12px;padding:12px}
 .res small{display:block;font-size:11px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase}
 .res b{font-family:Orbitron;font-size:22px}
@@ -336,6 +337,7 @@ body.onmenu #hud,body.onmenu #info{display:none!important}
     <div class="card">
      <h2>GAME OVER</h2>
      <div class="res"><div><small id="oL1">Score</small><b id="oScore">0</b></div><div><small id="oL2">Level</small><b id="oLevel">1</b></div></div>
+     <p id="tlRow" class="tlrow hidden"></p>
      <p id="closeMsg" class="hidden"></p>
      <p id="postMsg"></p>
      <p id="coinMsg"></p>
@@ -779,7 +781,7 @@ function fmtMetric(mode,v){return mode==='survival'?fmtTime(v):Number(v).toLocal
 function newG(){return{mode:'classic',survT:0,waveT:WAVE,level:0,score:0,lives:3,phase:'intro',t:0,shake:0,inv:0,parts:[],pops:[],clock:0,combo:0,comboT:0,shield:false,
  pu:{slow:0,magnet:0,shrink:0,ghost:0,x2:0},db:{slow:0,rev:0,big:0,fog:0,turbo:0,nopower:0},
  item:null,puT:6,curse:null,cuT:8,bossKills:0,zaps:[],msg:'',msgCls:'',msgT:0,
- lava:[],lavaT:3,ins:0,wind:{a:0,t:0},pv:{x:0,y:0},sm:0,smCd:0,perfect:0,perfectTotal:0,lvHit:false,arena:'normal',twist:null,beams:[],b:[],ch:[],las:[],mines:[],da:[],wells:[],tur:[],bul:[],boss:null,orb:null,got:0}}
+ lava:[],lavaT:3,ins:0,wind:{a:0,t:0},pv:{x:0,y:0},sm:0,smCd:0,perfect:0,perfectTotal:0,lvHit:false,arena:'normal',twist:null,beams:[],b:[],ch:[],las:[],mines:[],da:[],wells:[],tur:[],bul:[],boss:null,orb:null,got:0,tl:[],tlHit:false,tlNc:0}}
 function spawnPoint(minD,margin,avoid){
  margin=margin||30;let x,y;
  for(let i=0;i<60;i++){x=rnd(margin,W-margin);y=rnd(margin,H-margin);if(dist(x,y,P.x,P.y)>=minD&&(!avoid||dist(x,y,avoid.x,avoid.y)>avoid.r+50))break}
@@ -809,12 +811,16 @@ function addWave(){
  while(G.wells.length<C.wells){const p=spawnPoint(190,80);G.wells.push({x:p.x,y:p.y,r:15*s,a:0})}
  while(G.tur.length<C.turrets){const i=G.tur.length,edge=[{x:rnd(60,W-60),y:18},{x:W-18,y:rnd(60,H-60)},{x:rnd(60,W-60),y:H-18},{x:18,y:rnd(60,H-60)}][i%4];G.tur.push({x:edge.x,y:edge.y,r:13,t:C.fireEvery+1})}
  if(C.laserEvery&&!G.laserT)G.laserT=2;if(C.mineEvery&&!G.mineT)G.mineT=2;
- G.waveT=WAVE;G.lvT=0;G.inv=Math.max(G.inv,1);snd('wave');buzz([40,30,40]);G.flash=.2;track('survive',Math.floor(G.survT));
+ tlPush(false);G.waveT=WAVE;G.lvT=0;G.inv=Math.max(G.inv,1);snd('wave');buzz([40,30,40]);G.flash=.2;track('survive',Math.floor(G.survT));
  let lifeUp=false;if(G.level%5===0&&G.lives<5){G.lives++;lifeUp=true}
  const news=(NEWS[G.level]||[]).map(([t,k])=>t==='u'?PU[k].name:t==='d'?DEB[k].name:ENEMY_INFO[k].name);
  setMsg('🌊 Wave '+G.level+'!'+(news.length?' NEW: '+news.join(', '):' Everything gets faster.')+(lifeUp?' · +1 heart':''),'good',3.5);
  lastHud='';hud();
 }
+/* Run timeline: one emoji per level/wave for the game-over screen and the Wordle-style share text */
+function tlPush(boss){if(!G||G.tutorial||!G.tl)return;G.tl.push(boss?'\u{1F451}':G.tlHit?'\u{1F7E5}':(G.tlNc>=5?'\u{1F525}':'\u{1F7E9}'));G.tlHit=false;G.tlNc=0}
+function tlStr(){const a=(G&&G.tl)||[];return(a.length>14?'\u2026'+a.slice(-13).join(''):a.join(''))+'\u{1F480}'}
+function dailyNo(){return Math.max(1,Math.floor((Date.parse(dayStr())-Date.parse('2026-11-22'))/864e5)+1)}
 function setMsg(text,cls,dur){if(!G)return;G.msg=text;G.msgCls=cls||'';G.msgT=dur||2.2}
 function addLaser(){
  const h=R()<.5,near=R()<.6;
@@ -1108,14 +1114,14 @@ function hit(){
  if(G.inv>0||G.pu.ghost>0||G.phase!=='play')return;
  if(G.shield){G.shield=false;G.inv=1;burst(P.x,P.y,T.pu,30,240);snd('pu');buzz(60);setMsg('🛡️ Shield blocked the hit!','good');return}
  if(G.tutorial){G.inv=1.2;G.shake=.3;snd('hit');burst(P.x,P.y,T.enemy,24,220);setMsg('Ouch! In a real game that costs a heart.','bad',2.5);return}
- G.lives--;G.lvHit=true;G.perfect=0;G.nc=0;G.ncT=0;G.inv=1.6;G.shake=.35;G.combo=0;G.comboT=0;snd('hit');burst(P.x,P.y,T.enemy,36,260);
+ G.lives--;G.lvHit=true;G.tlHit=true;G.perfect=0;G.nc=0;G.ncT=0;G.inv=1.6;G.shake=.35;G.combo=0;G.comboT=0;snd('hit');burst(P.x,P.y,T.enemy,36,260);
  buzz([120,60,120]);G.hflash=.35;
  hud();
  if(G.lives<=0){gameOver();return}
  setMsg(G.lives===1?'💔 Last heart. Careful!':'💔 Hit! '+G.lives+' hearts left','bad');
 }
 function levelClear(bonus,boss){
- G.score+=bonus;
+ G.score+=bonus;tlPush(boss);
  let lifeUp=false;
  if(G.level%5===0&&G.lives<5){G.lives++;lifeUp=true}
  let perfTxt='';
@@ -1230,6 +1236,7 @@ function finishGame(){
  setTimeout(()=>{
   $('#oL1').textContent=mode==='survival'?'Time':'Score';$('#oL2').textContent=mode==='survival'?'Wave':mode==='boss'?'Bosses beaten':'Level';
   $('#oScore').textContent=fmtMetric(mode,metric);$('#oLevel').textContent=mode==='boss'?G.bossKills:G.level;
+  {const r=$('#tlRow');r.innerHTML='';r.appendChild(el('small','','Your run'+(mode==='daily'?' \u00b7 Daily #'+dailyNo():'')));r.append(tlStr());r.classList.toggle('hidden',!(G.tl&&G.tl.length))}
   $('#coinMsg').textContent=(earned+dailyBonus)?'+'+(earned+dailyBonus)+' 🌙 Moon Coins'+(dailyBonus?' (incl. +50 daily bonus)':'')+'  ·  You have '+prof.coins.toLocaleString():'';
   $('#xpMsg').textContent='+'+xpGain+' XP'+(after>before?'  ·  🎉 LEVEL UP! Lv '+after+' '+titleFor(after)+' · +'+lvlCoins+' 🌙':'');if(after>before){snd('fanfare');buzz([40,40,40,40,120])}
   $('#shareBtn').textContent=CH&&mode===CH.m?'⚔️ Send a challenge back to '+CH.n:'📣 Challenge a friend';$('#shareTxt').classList.add('hidden');$('#cardBtn').textContent='🖼️ Score card';renderPCard();
@@ -1359,7 +1366,7 @@ function slowMo(){if(!G||G.tutorial||G.smCd>0)return;G.sm=.5;G.smCd=6;pop(P.x,P.
 function nearCheck(e){
  if(e.nm&&G.clock<e.nm)return;
  const g=dist(P.x,P.y,e.x,e.y)-(P.r+e.r);
- if(g>0&&g<9){e.nm=G.clock+1.5;G.nc=(G.ncT>0?(G.nc||0):0)+1;G.ncT=2.5;G.ncBest=Math.max(G.ncBest||0,G.nc);
+ if(g>0&&g<9){e.nm=G.clock+1.5;G.nc=(G.ncT>0?(G.nc||0):0)+1;G.ncT=2.5;G.ncBest=Math.max(G.ncBest||0,G.nc);G.tlNc=Math.max(G.tlNc||0,G.nc);
   const c=G.nc,v=addScore(5*G.level*Math.min(c,10));pop(P.x,P.y-18,(g<4?'RAZOR!':'CLOSE!')+(c>1?' x'+c:'')+' +'+v,c>=3?T.pu:T.orb);snd('near');buzz(c>=3?8+c*2:8);track('near',1);if(c>=5)track('chain',c);
   if(c===3||c===5||c===8||c===12){const t=c>=12?'UNTOUCHABLE':c>=8?'MADMAN':c>=5?'DAREDEVIL':'RISKY';pop(P.x,P.y-40,t+' x'+c+'!',T.pu);snd('fanfare');buzz([15,20,15,20,40]);G.flash=.12;burst(P.x,P.y,T.pu,14+c*2,200)}
   if(g<4)slowMo()}
@@ -1798,7 +1805,9 @@ $('#shareBtn').onclick=()=>{
  if(!G)return;const m=G.mode,v=metricOf();
  const what=m==='survival'?'lasted '+fmtTime(v)+' in Survival':m==='boss'?'beat '+G.bossKills+' boss'+(G.bossKills===1?'':'es')+' in Boss Rush':m==='daily'?'scored '+v.toLocaleString()+' on today\u2019s Daily Challenge':'scored '+v.toLocaleString()+' (level '+G.level+')';
  let url=GAME_URL;if(!window.claude&&v>0)url=GAME_URL+(NATIVE||location.hostname.endsWith('.vercel.app')?'/c':'/')+'?vs='+encodeURIComponent(playerName())+'&m='+m+'&s='+v+'&utm_source=challenge';
- const txt='I just '+what+' in 99% Impossible: Infinite Arena 🎮 Think you can beat me? '+url;
+ const ex=[];if(G.ncBest>=3)ex.push('\u{1F525} '+G.ncBest+'x close calls');if(G.perfectTotal)ex.push('\u2728 '+G.perfectTotal+' perfect');
+ const txt=(G.tl&&G.tl.length)?'99% Impossible '+MODES[m].ic+' '+MODES[m].name+(m==='daily'?' #'+dailyNo():'')+'\n'+(m==='survival'?fmtTime(v):m==='boss'?G.bossKills+' boss'+(G.bossKills===1?'':'es'):v.toLocaleString()+' pts \u00b7 level '+G.level)+'\n'+tlStr()+(ex.length?'\n'+ex.join(' \u00b7 '):'')+'\nThink you can beat me? '+url
+  :'I just '+what+' in 99% Impossible: Infinite Arena 🎮 Think you can beat me? '+url;
  const ta=$('#shareTxt');ta.value=txt;
  const done=()=>{$('#shareBtn').textContent='✅ Copied! Paste it in a text to a friend'};
  if(TOUCH&&navigator.share){navigator.share({title:'Beat me in Infinite Arena',text:txt}).then(()=>{$('#shareBtn').textContent='✅ Challenge sent!'},()=>{});return}
