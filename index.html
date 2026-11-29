@@ -147,6 +147,7 @@ input:focus{border-color:var(--cyan)}
 #shareTxt{width:100%;height:84px;margin-top:8px;background:#0b0e1c;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px;font:13px Inter}
 .lbtabs{flex-wrap:wrap}.lbtabs button{font-size:11px!important;padding:6px 3px!important;min-width:58px}
 .vs{width:100%;padding:11px;border-radius:12px;border:0;margin-bottom:12px;font-weight:800;color:#fff;background:linear-gradient(90deg,#ff3d6e,#8a3dff);box-shadow:0 0 18px rgba(255,61,110,.35);line-height:1.3}.vs small{display:block;font-weight:600;opacity:.85}
+.wcal{width:100%;padding:10px;border-radius:12px;border:1px solid rgba(160,220,255,.5);margin-bottom:12px;font-weight:800;color:#eaf8ff;background:linear-gradient(90deg,#1d4f8f,#3aa0d8);box-shadow:0 0 16px rgba(120,200,255,.3);line-height:1.3}.wcal.go{animation:wig 1.6s ease-in-out infinite}.wcal:disabled{opacity:.85;animation:none}.wcal small{display:block;font-weight:600;font-size:12px;opacity:.85}#menu.fresh #wcBtn{display:none!important}.wcgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:6px 0 2px}.wcgrid span{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;background:rgba(255,255,255,.06);color:var(--muted)}.wcgrid span.got{background:rgba(90,190,255,.25);color:#fff}.wcgrid span.big{outline:1px solid rgba(160,220,255,.6)}
 .claim{width:100%;padding:11px;border-radius:12px;border:0;margin-bottom:12px;font-weight:800;color:#1a1000;background:linear-gradient(90deg,#ffd23f,#ff8a3d);box-shadow:0 0 18px rgba(255,180,60,.35);animation:wig 1.6s ease-in-out infinite}
 @keyframes wig{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
 .toggles{display:flex;gap:6px;margin-top:10px}.toggles button{flex:1;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:#0b0e1c;color:var(--text);font-weight:700;font-size:12.5px}.toggles button.off{color:var(--muted);opacity:.6}
@@ -284,6 +285,7 @@ body.onmenu #hud,body.onmenu #info{display:none!important}
      <button class="big" id="play">PLAY</button>
      <button class="dcard" id="dCard"></button>
      <button class="claim hidden" id="claimBtn"></button>
+     <button class="wcal hidden" id="wcBtn"></button>
      <div class="iconrow"><button id="menuShop"><i>🛒</i>Shop</button><button id="menuLb"><i>🏆</i>Board</button><button id="menuMis"><i>📋</i>Missions</button><button id="menuSet"><i>⚙️</i>Settings</button></div>
      <div class="credit" id="menuRank"></div>
     </div>
@@ -452,7 +454,9 @@ const SKINS={
  fire:{name:'Fireball',price:4800,usd:'$1.99',desc:'Leaves the arena feeling hot.'},
  galaxy:{name:'Galaxy',price:6400,usd:'$1.99',desc:'A whole galaxy, spinning inside.'},
  gem:{name:'Diamond',price:8000,usd:'$2.99',desc:'The flex. Sparkles on the leaderboard.'},
- crown:{name:'Champion Crown',price:0,special:true,desc:'Only for players who reach the top 3 of the weekly leaderboard.'}
+ crown:{name:'Champion Crown',price:0,special:true,desc:'Only for players who reach the top 3 of the weekly leaderboard.'},
+ flake:{name:'Snowflake',price:0,special:true,lock:'\u2744\ufe0f Calendar gift #10',desc:'Free in the Winter Calendar (December). Ice cold under pressure.'},
+ snowman:{name:'Snowman',price:0,special:true,lock:'\u2744\ufe0f Calendar gift #24',desc:'The last Winter Calendar gift. Proof you showed up all December.'}
 };
 const MISSIONS=[
  {k:'orbs',goal:40,text:'Grab 40 orbs',reward:50},
@@ -641,7 +645,24 @@ function renderDaily(){
  const cb=$('#claimBtn'),today=dayStr();
  if(prof.daily.last!==today){const st=prof.daily.last===yesterday()?prof.daily.streak+1:1;cb.textContent='🎁 Claim daily reward: +'+dailyReward(st)+' 🌙'+(st>1?'  (Day '+st+' streak!)':'');cb.classList.remove('hidden')}
  else cb.classList.add('hidden');
+ try{wcGrid(box);renderWC()}catch(e){}
 }
+/* ================= WINTER CALENDAR (Dec 1-31, 24 gifts, one per day played) ================= */
+const WC={n:24,skins:{10:'flake',24:'snowman'},
+ gift(i){return this.skins[i]?{skin:this.skins[i]}:{coins:i%6===0?250:50+10*i}},
+ st(){const y=new Date().getFullYear();let o=null;try{o=JSON.parse(lsGet('ia_wc')||'null')}catch(e){}if(!o||o.y!==y)o={y,n:0,last:''};o.n=Math.max(0,Math.min(this.n,Math.floor(Number(o.n)||0)));return o},
+ phase(){const d=new Date(),m=d.getMonth(),dd=d.getDate();return m===11?'on':(m===10&&dd>=24)?'soon':'off'},
+ label(g){return g.skin?'🎁 '+SKINS[g.skin].name+' skin (exclusive)':'+'+g.coins+' 🌙'},
+ claim(){if(this.phase()!=='on')return null;const o=this.st(),today=dayStr();if(o.last===today||o.n>=this.n)return null;o.n++;o.last=today;const g=this.gift(o.n);
+  if(g.skin){if(!prof.skins.includes(g.skin))prof.skins.push(g.skin);prof.skin=g.skin}else prof.coins+=g.coins;lsSet('ia_wc',JSON.stringify(o));saveProf();return{i:o.n,g}}};
+function renderWC(){const b=$('#wcBtn');if(!b)return;const ph=WC.phase(),o=WC.st();b.classList.remove('go');b.disabled=false;
+ if(ph==='off'||o.n>=WC.n&&o.last!==dayStr()){b.classList.add('hidden');return}b.classList.remove('hidden');b.innerHTML='';
+ if(ph==='soon'){b.disabled=true;b.append('❄️ Winter Calendar opens Dec 1',el('small','','24 free gifts · 2 exclusive skins · one gift every day you play'));return}
+ if(o.last===dayStr()){b.disabled=true;const g=WC.gift(o.n);b.append('✅ Gift #'+o.n+' opened: '+WC.label(g),el('small','',o.n>=WC.n?'Calendar complete. See you next winter ❄️':'Gift #'+(o.n+1)+' unlocks tomorrow · '+(WC.n-o.n)+' to go'+(o.n<10?' · Snowflake skin at #10':o.n<24?' · Snowman skin at #24':'')));return}
+ const nx=o.n+1,g=WC.gift(nx);b.classList.add('go');b.append('❄️ Open Winter gift #'+nx+' of 24',el('small','',WC.label(g)+(g.skin?'':nx<10?' · exclusive Snowflake skin at #10':' · exclusive Snowman skin at #24')))}
+$('#wcBtn').onclick=()=>{const r=WC.claim();if(!r)return;try{snd('coin');snd('fanfare');buzz([30,40,30,40,80])}catch(e){}renderCoins();renderWC();if(!$('#misOv').classList.contains('hidden'))renderDaily()};
+function wcGrid(box){if(WC.phase()!=='on')return;const o=WC.st(),h=el('h4');h.style.marginTop='10px';h.append(el('span','','❄️ Winter Calendar'),el('span','',o.n+'/'+WC.n));box.appendChild(h);
+ const g=el('div','wcgrid');for(let i=1;i<=WC.n;i++){const sk=WC.skins[i],c=el('span',(i<=o.n?'got':'')+(sk?' big':''),i<=o.n?(sk?'⛄':'✓'):(sk?(i===10?'❄️':'⛄'):String(i)));c.title=WC.label(WC.gift(i));g.appendChild(c)}box.appendChild(g)}
 $('#claimBtn').onclick=()=>{const today=dayStr();if(prof.daily.last===today)return;const st=prof.daily.last===yesterday()?prof.daily.streak+1:1,r=dailyReward(st);prof.daily={last:today,streak:st};prof.coins+=r;saveProf();snd('coin');snd('fanfare');buzz([30,40,30,40,80]);renderDaily()};
 
 /* ================= SIZING ================= */
@@ -1634,6 +1655,14 @@ function drawSkin(c,k,x,y,r,t,col,dir){
   [[-r,-r*.25,r,-r*.25],[-r*.55,-r*.85,-r*.3,-r*.25],[-r*.3,-r*.25,0,r*1.05],[r*.55,-r*.85,r*.3,-r*.25],[r*.3,-r*.25,0,r*1.05],[0,-r*.85,-r*.3,-r*.25],[0,-r*.85,r*.3,-r*.25]].forEach(([a,b,cc,d])=>{c.moveTo(a,b);c.lineTo(cc,d)});c.stroke();
   const sp=(Math.sin(t/250)+1)/2;c.fillStyle='rgba(255,255,255,'+sp+')';c.beginPath();c.arc(r*.4,-r*.55,r*.12,0,7);c.fill();
  }else if(k==='crown'){sph(c,x,y,r,col);spec(c,x,y,r);c.shadowBlur=0;c.fillStyle='#ffcf3f';c.beginPath();c.moveTo(x-r*.7,y-r*.7);c.lineTo(x-r*.7,y-r*1.35);c.lineTo(x-r*.35,y-r*1.0);c.lineTo(x,y-r*1.5);c.lineTo(x+r*.35,y-r*1.0);c.lineTo(x+r*.7,y-r*1.35);c.lineTo(x+r*.7,y-r*.7);c.closePath();c.fill();c.fillStyle='#ff3d81';c.beginPath();c.arc(x,y-r*1.12,r*.13,0,7);c.fill()}
+ else if(k==='flake'){sph(c,x,y,r,'#8fd8ff');c.shadowBlur=0;c.save();c.translate(x,y);c.rotate(t/1400);c.strokeStyle='#ffffff';c.lineCap='round';c.lineWidth=r*.12;c.beginPath();
+  for(let i=0;i<6;i++){const a=i*Math.PI/3,ca=Math.cos(a),sa=Math.sin(a);c.moveTo(0,0);c.lineTo(ca*r*.78,sa*r*.78);[.42,.62].forEach(f=>{const px=ca*r*f,py=sa*r*f,b=r*.2;c.moveTo(px,py);c.lineTo(px+Math.cos(a+.8)*b,py+Math.sin(a+.8)*b);c.moveTo(px,py);c.lineTo(px+Math.cos(a-.8)*b,py+Math.sin(a-.8)*b)})}
+  c.stroke();c.restore();spec(c,x,y,r);
+ }else if(k==='snowman'){sph(c,x,y,r,'#f2f7ff');c.shadowBlur=0;c.save();c.beginPath();c.arc(x,y,r,0,7);c.clip();c.fillStyle='#e53935';c.fillRect(x-r,y+r*.38,r*2,r*.3);c.restore();
+  c.fillStyle='#14161f';[-1,1].forEach(sd=>{c.beginPath();c.arc(x+sd*r*.34,y-r*.22,r*.12,0,7);c.fill()});
+  const nx=Math.cos(dir),ny=Math.sin(dir),bx=x+nx*r*.15,by=y+ny*r*.15+r*.05;c.fillStyle='#ff8a1f';c.beginPath();c.moveTo(bx+nx*r*.9,by+ny*r*.9);c.lineTo(bx-ny*r*.14,by+nx*r*.14);c.lineTo(bx+ny*r*.14,by-nx*r*.14);c.closePath();c.fill();
+  c.fillStyle='#14161f';c.fillRect(x-r*.62,y-r*1.02,r*1.24,r*.14);c.fillRect(x-r*.4,y-r*1.55,r*.8,r*.56);c.fillStyle='#e53935';c.fillRect(x-r*.4,y-r*1.12,r*.8,r*.12);spec(c,x,y,r);
+ }
  else{sph(c,x,y,r,col);spec(c,x,y,r)}
  c.restore();
 }
@@ -1976,7 +2005,7 @@ function renderShop(){
   const equip=()=>{if(skins)prof.skin=k;else{prof.theme=k;applyTheme()}};
   if(eq){b.textContent='Equipped';b.className='on'}
   else if(have){b.textContent='Equip';b.onclick=()=>{equip();saveProf();renderShop()}}
-  else if(it.special){b.textContent='🏆 Weekly top 3 only';b.disabled=true;b.style.opacity=.6}
+  else if(it.special){b.textContent=it.lock||'🏆 Weekly top 3 only';b.disabled=true;b.style.opacity=.6}
   else{b.className='buy';b.textContent='🌙 '+it.price.toLocaleString();b.disabled=prof.coins<it.price;b.onclick=()=>{if(prof.coins<it.price)return;prof.coins-=it.price;owned.push(k);equip();saveProf();snd('level');$('#shopNote').textContent='';renderShop()};
    bt.appendChild(usdBtn(it.usd||'$0.99',it.name+(skins?' skin':' color pack'),()=>{if(!owned.includes(k))owned.push(k);equip();saveProf();$('#shopNote').textContent='✅ Unlocked '+it.name+(webMode?'!':' (demo purchase).');renderShop()},(skins?'skin_':'theme_')+k))}
   bt.appendChild(b);card.appendChild(bt);grid.appendChild(card);
