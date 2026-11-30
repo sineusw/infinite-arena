@@ -288,6 +288,7 @@ body.onmenu #hud,body.onmenu #info{display:none!important}
      <button class="wcal hidden" id="wcBtn"></button>
      <div class="iconrow"><button id="menuShop"><i>🛒</i>Shop</button><button id="menuLb"><i>🏆</i>Board</button><button id="menuMis"><i>📋</i>Missions</button><button id="menuSet"><i>⚙️</i>Settings</button></div>
      <div class="credit" id="menuRank"></div>
+     <a class="credit hidden" id="fsLink" href="https://infinite-arena-ten.vercel.app/?utm_source=portal_fs" target="_blank" rel="noopener" style="display:block;color:#9fd8ff;text-decoration:underline">⛶ Play full screen on the official site ↗</a>
     </div>
    </div>
    <div class="ov hidden" id="misOv">
@@ -559,6 +560,8 @@ function snd(type,arg){
  }catch(e){}
 }
 const NATIVE=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),NP=NATIVE?Capacitor.Plugins:{},API_BASE=NATIVE?'https://infinite-arena-ten.vercel.app':'';
+const FRAMED=(()=>{try{return window.self!==window.top}catch(e){return true}})();
+if(FRAMED&&!NATIVE)addEventListener('DOMContentLoaded',()=>{const l=document.getElementById('fsLink');if(l)l.classList.remove('hidden')});
 function buzz(p){if(!prof.vib)return;try{if(NATIVE&&NP.Haptics){const d=Array.isArray(p)?Math.max(...p):p;NP.Haptics.impact({style:d>=150?'HEAVY':d>=50?'MEDIUM':'LIGHT'});return}if(navigator.vibrate)navigator.vibrate(p)}catch(e){}}
 let mNext=0,mStep=0;
 const BASS=[55,55,65.41,49],ARP=[440,523.25,587.33,659.25,783.99,659.25,587.33,523.25];
@@ -2241,7 +2244,7 @@ const Inst=(()=>{
  window.addEventListener('appinstalled',()=>{deferred=null;lsSet('ia_inst','1');$('#instRow').classList.add('hidden')});
  const paid=()=>usedSids.size>0||(prof.voices||[]).length>1;
  function canOffer(){
-  if(NATIVE||standalone()||lsGet('ia_inst'))return false;
+  if(NATIVE||FRAMED||standalone()||lsGet('ia_inst'))return false;
   const g=+(lsGet('ia_g')||0),no=+(lsGet('ia_instNo')||0);
   if(g<2||no>=3)return false;
   if(no&&g<+(lsGet('ia_instNoAt')||0)+5)return false; /* after "not now", wait 5 more runs */
