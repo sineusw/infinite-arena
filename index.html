@@ -2046,6 +2046,15 @@ let db=null,myId=null,readOnly=false,rows=[],lbMode=selMode,unsub=null,lbTimer=n
 const side=$('#side');
 const openLb=()=>{side.classList.add('open');if(G&&G.phase!=='over')togglePause(true)};
 $('#lbBtn').onclick=openLb;$('#menuLb').onclick=openLb;$('#overLb').onclick=openLb;
+/* Game Center leaderboards (iPhone app only; web boards stay on Firebase) */
+const GCL={classic:'ia.classic.best',survival:'ia.survival.best',boss:'ia.bossrush.best'};let gcOk=false;
+const GCP=()=>NATIVE&&NP.GameCenter;
+function gcAuth(){const G=GCP();if(!G)return Promise.resolve(false);if(gcOk)return Promise.resolve(true);return G.signIn().then(r=>gcOk=!!(r&&r.authenticated)).catch(()=>false)}
+function gcSubmit(mode,metric){const G=GCP(),id=GCL[mode];if(!G||!id||!(metric>0))return;gcAuth().then(ok=>{if(ok)G.submitScore({leaderboardId:id,score:Math.floor(metric)}).catch(()=>{})})}
+function gcShow(){const G=GCP();if(!G)return;gcAuth().then(ok=>{if(ok)G.showLeaderboard({}).catch(()=>{})})}
+if(GCP()){setTimeout(()=>gcAuth().then(ok=>{if(ok)Object.keys(GCL).forEach(m=>{const b=bests[m];if(b&&b.score>0)gcSubmit(m,b.score)})}),2000);
+ const gb=document.createElement('button');gb.id='gcBtn';gb.textContent='🎮 Game Center';gb.style.cssText='display:block;margin:8px auto;padding:10px 16px;border-radius:12px;border:0;font-weight:800;background:#2e9d4a;color:#fff';gb.onclick=gcShow;side.prepend(gb)}
+
 $('#closeLb').onclick=()=>side.classList.remove('open');
 function setStatus(t){$('#lbStatus').textContent=t}
 function bestKey(m){return m==='classic'?'ia_best':'ia_best_'+m}
@@ -2145,6 +2154,7 @@ async function initDb(){
  }catch(e){setStatus('Leaderboard unavailable right now.')}
 }
 async function submitScore(mode,metric,level,bosses){
+ gcSubmit(mode,metric);
  const msg=$('#postMsg');msg.className='';
  const prev=bests[mode],isBest=metric>0&&(!prev||metric>prev.score);
  if(!isBest&&!prev){msg.textContent=mode==='survival'?'Survive a bit longer to get on the board!':'Score some points to get on the board!';return}
