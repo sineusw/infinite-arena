@@ -1,8 +1,10 @@
 // Shared helpers: CORS for the iOS app, and the leaderboard name filter.
 const APP_ORIGINS = ['capacitor://localhost', 'ionic://localhost', 'http://localhost', 'https://localhost'];
+// Game portals (CrazyGames, Newgrounds, itch.io) run the portal build from their own domains.
+const PORTAL_ORIGIN = /^https:\/\/([a-z0-9-]+\.)*(crazygames\.com|crazygames\.io|newgrounds\.com|ungrounded\.net|itch\.zone|itch\.io)$/;
 export function cors(req, res) {
   const o = req.headers.origin;
-  if (o && APP_ORIGINS.includes(o)) {
+  if (o && (APP_ORIGINS.includes(o) || PORTAL_ORIGIN.test(o))) {
     res.setHeader('Access-Control-Allow-Origin', o);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
