@@ -46,6 +46,12 @@ const PETTY = {
     "Oh, a new player. Fresh, innocent, and about to be absolutely destroyed.",
     "Welcome. I'm Petty. I'll be insulting you today. Dodge the stuff. Or don't. I get paid either way.",
   ],
+  welcome_winter: [
+    "It's December. Everyone's making lists. Yours is just: things that hit me.",
+    "Your calendar gift is waiting. Spoiler: it's not talent.",
+    "Cold outside? Don't worry. Your dodging is colder.",
+    "'Tis the season to be jolly. You'll be jolly for about eight seconds.",
+  ],
   welcome_christmas: [
     "Merry Christmas. Santa checked his list. You're on the losing one.",
     "It's Christmas and you're playing this. Your family is right there. Wow.",
@@ -169,6 +175,7 @@ const DAISY = {
   welcome_weekend: ["A whole weekend and you picked this, sugar? Bless your heart, and I mean that the mean way.", "Weekend, darlin'. Church tomorrow. You're gonna need the prayer."],
   welcome_back: ["Well butter my biscuits, look who came crawlin' back.", "You again, sugar? Like a casserole nobody asked for, you just keep showin' up."],
   welcome_new: ["Well I'll be, fresh meat. Come on in, darlin'. Wipe your feet. Then lose.", "Hey there, sugar. I'm Daisy. I'm sweet as pie, but my pie's got a knife in it."],
+  welcome_winter: ["It's December, sugar. Bundle up. That arena's colder than my mother-in-law.", "Darlin', open your little calendar gift. Then go lose like it's a family tradition."],
   welcome_thanksgiving: ["Happy Thanksgiving, sugar. Pass the gravy. And pass on winnin', 'cause you won't."],
   welcome_christmas: ["Merry Christmas, darlin'. Santa left you coal. I'm leavin' you a roast."],
   result_falsestart: ["Lord, sugar. That was shorter than my patience at the DMV.", "Darlin', you died before I could finish sayin' darlin'.", "Well that was over quicker than a preacher's prayer at a potluck."],
@@ -195,6 +202,7 @@ const MICK = {
   welcome_weekend: ["Weekend, mate! Could be at the beach. Chose this. Fair dinkum.", "Whole weekend off and you're here. Throw another loss on the barbie."],
   welcome_back: ["OI! Look what the dingo dragged in.", "You again, mate? Like a blowfly at a barbie. Just keep comin' back."],
   welcome_new: ["Crikey, a fresh one. Welcome to the arena, mate. Dodge the lot. Good luck. You'll need it.", "G'day, legend. I'm Mick. I'll be roastin' ya today. No hard feelings. Actually, heaps of hard feelings."],
+  welcome_winter: ["December, mate. Back home it's forty degrees and the dots are still hotter than you.", "Open your calendar gift, legend. Then get stuck in. And by stuck in, I mean stuck."],
   welcome_thanksgiving: ["Happy Thanksgiving, mate. We don't even have it in Australia, and you're still losin' it."],
   welcome_christmas: ["Merry Christmas, mate. It's thirty-five degrees here and you're still the one gettin' cooked."],
   result_falsestart: ["Mate, that was over faster than a snag on a hot barbie.", "Strewth. Didn't even give the dots a chance to warm up.", "Over before the kettle boiled, champion."],

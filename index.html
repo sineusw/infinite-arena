@@ -1709,6 +1709,7 @@ function draw(now){
  for(let x=0;x<=W;x+=40){ctx.moveTo(x,0);ctx.lineTo(x,H)}for(let y=0;y<=H;y+=40){ctx.moveTo(0,y);ctx.lineTo(W,y)}ctx.stroke();
  const vg=ctx.createRadialGradient(W/2,H*.42,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.78);vg.addColorStop(0,'rgba(255,255,255,.07)');vg.addColorStop(.5,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
  ctx.lineWidth=4;ctx.strokeStyle='rgba(255,255,255,.07)';ctx.beginPath();ctx.moveTo(2,H);ctx.lineTo(2,2);ctx.lineTo(W,2);ctx.stroke();ctx.strokeStyle='rgba(0,0,0,.5)';ctx.beginPath();ctx.moveTo(W-2,0);ctx.lineTo(W-2,H-2);ctx.lineTo(0,H-2);ctx.stroke();
+ drawSnow(now);
  if(!G){drawIdle();return}
  ctx.save();
  if(G.shake>0)ctx.translate(rnd(-6,6)*G.shake*2.5,rnd(-6,6)*G.shake*2.5);
@@ -1773,6 +1774,9 @@ function draw(now){
  G.pops.forEach(p=>{ctx.globalAlpha=Math.max(0,1-p.t/.9);ctx.font=(p.txt.indexOf('COMBO')===0?'900 20px':'700 12px')+' Orbitron, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=p.col;ctx.fillText(p.txt,p.x,p.y)});ctx.globalAlpha=1;
  ctx.restore();
 }
+/* December snowfall: faint background flakes behind everything (no gameplay effect) */
+const flakes=new Date().getMonth()===11?Array.from({length:LOWFX?26:52},()=>({x:Math.random(),y:Math.random(),r:.7+Math.random()*1.7,s:14+Math.random()*24,p:Math.random()*6.28})):[];let snowT=0;
+function drawSnow(now){if(!flakes.length)return;const dt=snowT?Math.min(.05,Math.max(0,(now-snowT)/1000)):0;snowT=now;ctx.beginPath();for(const f of flakes){f.y+=f.s*dt/H;f.p+=dt*.8;if(f.y>1.02){f.y=-.02;f.x=Math.random()}const x=f.x*W+Math.sin(f.p)*10,y=f.y*H;ctx.moveTo(x+f.r,y);ctx.arc(x,y,f.r,0,6.2832)}ctx.fillStyle='#fff';ctx.globalAlpha=.26;ctx.fill();ctx.globalAlpha=1}
 const idle=Array.from({length:14},()=>({x:rnd(0,600),y:rnd(0,800),vx:rnd(-60,60),vy:rnd(-60,60),r:rnd(6,14),c:Math.floor(rnd(0,4))}));
 function drawIdle(){const cs=[T.enemy,T.player,T.orb,T.pu];idle.forEach(b=>{b.x+=b.vx/60;b.y+=b.vy/60;if(b.x<0||b.x>W)b.vx*=-1;if(b.y<0||b.y>H)b.vy*=-1;ctx.globalAlpha=.5;circle(b.x,b.y,b.r,cs[b.c],14)});ctx.globalAlpha=1;ctx.shadowBlur=0}
 
@@ -2170,7 +2174,7 @@ async function submitWeekly(score,level){
 }
 /* ================= PETTY / DAISY / MICK (commentator, ElevenLabs voices) ================= */
 const Petty=(()=>{
- const V=2,SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+ const V=3,SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
  let L=null,cur=null,unlocked=false,welcomed=false,adLock=false;
  const au=new Audio();au.preload='auto';const clips=new Map();
  const st=(()=>{try{return JSON.parse(lsGet('ia_petty')||'null')||{}}catch(e){return{}}})();
@@ -2210,7 +2214,8 @@ const Petty=(()=>{
    const day=wd===0||wd===6?'weekend':wd===1?'monday':wd===5?'friday':null;
    const tod=h>=5&&h<12?'morning':h<17&&h>=12?'afternoon':h<22&&h>=17?'evening':'late';
    const r=Math.random(),seen=!!lsGet('ia_tut');
-   const pool=hol?'welcome_'+hol:!seen?'welcome_new':day&&r<.35?'welcome_'+day:r<.75?'welcome_'+tod:'welcome_back';
+   const win=d.getMonth()===11&&Math.random()<.35;
+   const pool=hol?'welcome_'+hol:!seen?'welcome_new':win?'welcome_winter':day&&r<.35?'welcome_'+day:r<.75?'welcome_'+tod:'welcome_back';
    say(pick(pool),1,'welcome');
   });
  }
