@@ -147,7 +147,7 @@ input:focus{border-color:var(--cyan)}
 #shareTxt{width:100%;height:84px;margin-top:8px;background:#0b0e1c;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px;font:13px Inter}
 .lbtabs{flex-wrap:wrap}.lbtabs button{font-size:11px!important;padding:6px 3px!important;min-width:58px}
 .vs{width:100%;padding:11px;border-radius:12px;border:0;margin-bottom:12px;font-weight:800;color:#fff;background:linear-gradient(90deg,#ff3d6e,#8a3dff);box-shadow:0 0 18px rgba(255,61,110,.35);line-height:1.3}.vs small{display:block;font-weight:600;opacity:.85}
-.wcal{width:100%;padding:10px;border-radius:12px;border:1px solid rgba(160,220,255,.5);margin-bottom:12px;font-weight:800;color:#eaf8ff;background:linear-gradient(90deg,#1d4f8f,#3aa0d8);box-shadow:0 0 16px rgba(120,200,255,.3);line-height:1.3}.wcal.go{animation:wig 1.6s ease-in-out infinite}.wcal:disabled{opacity:.85;animation:none}.wcal small{display:block;font-weight:600;font-size:12px;opacity:.85}#menu.fresh #wcBtn{display:none!important}.wcgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:6px 0 2px}.wcgrid span{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;background:rgba(255,255,255,.06);color:var(--muted)}.wcgrid span.got{background:rgba(90,190,255,.25);color:#fff}.wcgrid span.big{outline:1px solid rgba(160,220,255,.6)}
+.wcal{width:100%;padding:10px;border-radius:12px;border:1px solid rgba(160,220,255,.5);margin-bottom:12px;font-weight:800;color:#eaf8ff;background:linear-gradient(90deg,#1d4f8f,#3aa0d8);box-shadow:0 0 16px rgba(120,200,255,.3);line-height:1.3}.wcal.wtr{border-color:rgba(255,200,120,.55);background:linear-gradient(90deg,#7a2f12,#d0702a);box-shadow:0 0 16px rgba(255,170,90,.3)}#menu.fresh #wtBtn{display:none!important}.wttiers{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin:6px 0 2px}.wttiers span{border-radius:8px;padding:4px 2px;text-align:center;font-size:11px;background:#1a1f3a;opacity:.75}.wttiers span.got{background:linear-gradient(180deg,#e0802a,#9a3f12);opacity:1}.wttiers span.clm{background:#2a6a3a;opacity:1}.wcal.go{animation:wig 1.6s ease-in-out infinite}.wcal:disabled{opacity:.85;animation:none}.wcal small{display:block;font-weight:600;font-size:12px;opacity:.85}#menu.fresh #wcBtn{display:none!important}.wcgrid{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:6px 0 2px}.wcgrid span{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:12px;background:rgba(255,255,255,.06);color:var(--muted)}.wcgrid span.got{background:rgba(90,190,255,.25);color:#fff}.wcgrid span.big{outline:1px solid rgba(160,220,255,.6)}
 .claim{width:100%;padding:11px;border-radius:12px;border:0;margin-bottom:12px;font-weight:800;color:#1a1000;background:linear-gradient(90deg,#ffd23f,#ff8a3d);box-shadow:0 0 18px rgba(255,180,60,.35);animation:wig 1.6s ease-in-out infinite}
 @keyframes wig{0%,100%{transform:scale(1)}50%{transform:scale(1.03)}}
 .toggles{display:flex;gap:6px;margin-top:10px}.toggles button{flex:1;padding:8px 4px;border-radius:10px;border:1px solid var(--line);background:#0b0e1c;color:var(--text);font-weight:700;font-size:12.5px}.toggles button.off{color:var(--muted);opacity:.6}
@@ -286,6 +286,7 @@ body.onmenu #hud,body.onmenu #info{display:none!important}
      <button class="dcard" id="dCard"></button>
      <button class="claim hidden" id="claimBtn"></button>
      <button class="wcal hidden" id="wcBtn"></button>
+     <button class="wcal wtr hidden" id="wtBtn"></button>
      <div class="iconrow"><button id="menuShop"><i>🛒</i>Shop</button><button id="menuLb"><i>🏆</i>Board</button><button id="menuMis"><i>📋</i>Missions</button><button id="menuSet"><i>⚙️</i>Settings</button></div>
      <div class="credit" id="menuRank"></div>
      <a class="credit hidden" id="fsLink" href="https://infinite-arena-ten.vercel.app/?utm_source=portal_fs" target="_blank" rel="noopener" style="display:block;color:#9fd8ff;text-decoration:underline">⛶ Play full screen on the official site ↗</a>
@@ -597,7 +598,7 @@ function ensureMissions(){
  prof.missions={day:today,list};
 }
 function track(k,val){
- if(!G||G.tutorial)return;try{Ach.track(k,val)}catch(e){}ensureMissions();
+ if(!G||G.tutorial)return;try{WT.track(k,val)}catch(e){}try{Ach.track(k,val)}catch(e){}ensureMissions();
  prof.missions.list.forEach(m=>{
   if(m.k!==k||m.done)return;const d=MIS_BY[k];
   m.prog=d.max?Math.max(m.prog,val):m.prog+val;
@@ -648,7 +649,7 @@ function renderDaily(){
  const cb=$('#claimBtn'),today=dayStr();
  if(prof.daily.last!==today){const st=prof.daily.last===yesterday()?prof.daily.streak+1:1;cb.textContent='🎁 Claim daily reward: +'+dailyReward(st)+' 🌙'+(st>1?'  (Day '+st+' streak!)':'');cb.classList.remove('hidden')}
  else cb.classList.add('hidden');
- try{wcGrid(box);renderWC()}catch(e){}
+ try{wcGrid(box);renderWC()}catch(e){}try{wtGrid(box);renderWT()}catch(e){}
 }
 /* ================= WINTER CALENDAR (Dec 1-31, 24 gifts, one per day played) ================= */
 const WC={n:24,skins:{10:'flake',24:'snowman'},
@@ -658,12 +659,33 @@ const WC={n:24,skins:{10:'flake',24:'snowman'},
  label(g){return g.skin?'🎁 '+SKINS[g.skin].name+' skin (exclusive)':'+'+g.coins+' 🌙'},
  claim(){if(this.phase()!=='on')return null;const o=this.st(),today=dayStr();if(o.last===today||o.n>=this.n)return null;o.n++;o.last=today;const g=this.gift(o.n);
   if(g.skin){if(!prof.skins.includes(g.skin))prof.skins.push(g.skin);prof.skin=g.skin}else prof.coins+=g.coins;lsSet('ia_wc',JSON.stringify(o));saveProf();return{i:o.n,g}}};
+/* ===== Weekly Trial: one theme per week (orbs / close calls / power-ups / bosses), 5 free reward tiers, resets Monday ===== */
+const WT={themes:[{k:'orbs',n:'Orb Rush',ic:'🟡',per:2,u:'orb'},{k:'near',n:'Thrill Week',ic:'😱',per:3,u:'close call'},{k:'pu',n:'Power Week',ic:'⚡',per:10,u:'power-up'},{k:'boss',n:'Boss Week',ic:'👑',per:60,u:'boss beaten'}],
+ tiers:[100,300,600,1000,1600],coins:[100,200,350,500,900],
+ mon(d){d=d||new Date();const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x},
+ wk(){const m=this.mon();return m.getFullYear()+'-'+(m.getMonth()+1)+'-'+m.getDate()},
+ theme(){return this.themes[Math.floor(this.mon().getTime()/6048e5)%this.themes.length]},
+ st(){let o=null;try{o=JSON.parse(lsGet('ia_wt')||'null')}catch(e){}if(!o||o.w!==this.wk())o={w:this.wk(),p:0,c:[]};return o},
+ put(o){lsSet('ia_wt',JSON.stringify(o))},
+ reached(o){return this.tiers.filter(t=>o.p>=t).length},
+ ready(o){o=o||this.st();return this.reached(o)>o.c.length},
+ left(){const e=this.mon().getTime()+6048e5,ms=Math.max(0,e-Date.now()),d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/36e5);return d?d+'d '+h+'h':h+'h'},
+ track(k,val){const T=this.theme();if(k!==T.k||!(val>0))return;const o=this.st(),before=this.reached(o);o.p+=val*T.per;this.put(o);const after=this.reached(o);
+  if(after>before){try{setMsg('🏁 Weekly Trial tier '+after+' reached! Claim +'+this.coins[after-1]+' 🌙 in the menu','good',3);snd('coin')}catch(e){}}},
+ claim(){const o=this.st(),n=this.reached(o);let got=0;for(let i=o.c.length;i<n;i++){o.c.push(i);got+=this.coins[i]}if(!got)return 0;prof.coins+=got;this.put(o);saveProf();return got}};
+function renderWT(){const b=$('#wtBtn');if(!b)return;const T=WT.theme(),o=WT.st(),n=WT.reached(o);b.classList.remove('hidden','go');b.disabled=false;b.innerHTML='';
+ if(WT.ready(o)){b.classList.add('go');let c=0;for(let i=o.c.length;i<n;i++)c+=WT.coins[i];b.append('🎁 Claim Weekly Trial reward: +'+c+' 🌙',el('small','',T.ic+' '+T.n+' · tier '+n+'/'+WT.tiers.length+' · ends in '+WT.left()));return}
+ if(n>=WT.tiers.length){b.disabled=true;b.append('✅ '+T.ic+' '+T.n+' complete!',el('small','','All 5 rewards claimed · new trial in '+WT.left()));return}
+ const nx=WT.tiers[n];b.append('🏁 Weekly Trial: '+T.ic+' '+T.n+' · '+o.p+'/'+nx+' pts',el('small','','Every '+T.u+' = '+T.per+' pts · next reward +'+WT.coins[n]+' 🌙 · ends in '+WT.left()))}
+$('#wtBtn').onclick=()=>{const g=WT.claim();if(!g){try{const T=WT.theme();setMsg(T.ic+' '+T.n+': every '+T.u+' you get this week earns '+T.per+' pts toward 5 rewards','good',3)}catch(e){}return}try{snd('coin');snd('fanfare');buzz([30,40,30,40,80])}catch(e){}renderWT();try{setMsg('+'+g+' 🌙 Weekly Trial reward!','good',2.5)}catch(e){}};
+function wtGrid(box){const T=WT.theme(),o=WT.st(),h=el('h4');h.style.marginTop='10px';h.append(el('span','','🏁 Weekly Trial: '+T.ic+' '+T.n),el('span','',o.p+' pts · '+WT.left()));box.appendChild(h);
+ const g=el('div','wttiers');WT.tiers.forEach((t,i)=>{{const c=el('span',o.c.includes(i)?'clm':o.p>=t?'got':'',(o.c.includes(i)?'✓ ':'')+t+' pts');c.append(document.createElement('br'),'+'+WT.coins[i]+'🌙');g.appendChild(c)}});box.appendChild(g)}
 function renderWC(){const b=$('#wcBtn');if(!b)return;const ph=WC.phase(),o=WC.st();b.classList.remove('go');b.disabled=false;
  if(ph==='off'||o.n>=WC.n&&o.last!==dayStr()){b.classList.add('hidden');return}b.classList.remove('hidden');b.innerHTML='';
  if(ph==='soon'){b.disabled=true;b.append('❄️ Winter Calendar opens Dec 1',el('small','','24 free gifts · 2 exclusive skins · one gift every day you play'));return}
  if(o.last===dayStr()){b.disabled=true;const g=WC.gift(o.n);b.append('✅ Gift #'+o.n+' opened: '+WC.label(g),el('small','',o.n>=WC.n?'Calendar complete. See you next winter ❄️':'Gift #'+(o.n+1)+' unlocks tomorrow · '+(WC.n-o.n)+' to go'+(o.n<10?' · Snowflake skin at #10':o.n<24?' · Snowman skin at #24':'')));return}
  const nx=o.n+1,g=WC.gift(nx);b.classList.add('go');b.append('❄️ Open Winter gift #'+nx+' of 24',el('small','',WC.label(g)+(g.skin?'':nx<10?' · exclusive Snowflake skin at #10':' · exclusive Snowman skin at #24')))}
-$('#wcBtn').onclick=()=>{const r=WC.claim();if(!r)return;try{snd('coin');snd('fanfare');buzz([30,40,30,40,80])}catch(e){}renderCoins();renderWC();if(!$('#misOv').classList.contains('hidden'))renderDaily()};
+$('#wcBtn').onclick=()=>{const r=WC.claim();if(!r)return;try{snd('coin');snd('fanfare');buzz([30,40,30,40,80])}catch(e){}renderCoins();renderWC();renderWT();if(!$('#misOv').classList.contains('hidden'))renderDaily()};
 function wcGrid(box){if(WC.phase()!=='on')return;const o=WC.st(),h=el('h4');h.style.marginTop='10px';h.append(el('span','','❄️ Winter Calendar'),el('span','',o.n+'/'+WC.n));box.appendChild(h);
  const g=el('div','wcgrid');for(let i=1;i<=WC.n;i++){const sk=WC.skins[i],c=el('span',(i<=o.n?'got':'')+(sk?' big':''),i<=o.n?(sk?'⛄':'✓'):(sk?(i===10?'❄️':'⛄'):String(i)));c.title=WC.label(WC.gift(i));g.appendChild(c)}box.appendChild(g)}
 $('#claimBtn').onclick=()=>{const today=dayStr();if(prof.daily.last===today)return;const st=prof.daily.last===yesterday()?prof.daily.streak+1:1,r=dailyReward(st);prof.daily={last:today,streak:st};prof.coins+=r;saveProf();snd('coin');snd('fanfare');buzz([30,40,30,40,80]);renderDaily()};
