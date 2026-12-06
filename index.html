@@ -207,6 +207,9 @@ input:focus{border-color:var(--cyan)}
 #shopGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;max-height:56vh;overflow:auto;padding:2px;margin-bottom:12px;text-align:left}
 .item{min-width:0;background:#0b0e1c;border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
 .item.eq{border-color:var(--green)}
+.item.bestval{position:relative;border-color:#ffc94d;box-shadow:0 0 0 1px rgba(255,201,77,.35) inset}
+.bvtag{position:absolute;top:-1px;right:-1px;background:#ffc94d;color:#1a1300;font-size:10px;font-weight:900;letter-spacing:.06em;padding:3px 8px;border-radius:0 12px 0 8px}
+.bvsave{font-size:12px;font-weight:800;color:#ffc94d}
 .item h4{font-size:15px}
 .item p{font-size:12px;color:var(--muted);line-height:1.4;flex:1}
 .thprev{position:relative;margin:-12px -12px 2px;border-radius:12px 12px 0 0;overflow:hidden;line-height:0}.thprev canvas{width:100%;height:auto;display:block;aspect-ratio:170/110}
@@ -1988,7 +1991,7 @@ function renderUpgrades(grid){
   else{const c=u.costs[lv];b.className='buy';b.textContent='🌙 '+c.toLocaleString();b.disabled=prof.coins<c;b.onclick=()=>{if(prof.coins<c)return;prof.coins-=c;prof.up[k]=lv+1;saveProf();snd('level');buzz([20,30,20]);$('#shopNote').textContent='⬆️ '+u.name+' is now level '+(lv+1)+'!';renderShop()}}
   bt.appendChild(b);if(lv<max&&!NATIVE){const id='up_'+k+'_'+(lv+1);bt.appendChild(usdBtn(['$0.99','$1.99','$2.99'][lv],u.name+' · level '+(lv+1),()=>{grantItem(id);$('#shopNote').textContent='⬆️ '+u.name+' is now level '+(lv+1)+'!';renderShop()},id))}card.appendChild(bt);grid.appendChild(card);
  });
- if(!NATIVE&&Object.keys(UPGRADES).some(k=>(prof.up[k]||0)<UPGRADES[k].costs.length)){const c=el('div','item');c.appendChild(el('div','upic','⚡'));c.appendChild(el('h4','','Max Everything'));c.appendChild(el('p','','Every upgrade at max level, instantly. Best value.'));const bt=el('div','ibtns');bt.appendChild(usdBtn('$9.99','Max All Upgrades bundle',()=>{grantItem('up_all');$('#shopNote').textContent='⚡ All upgrades maxed!';renderShop()},'up_all'));c.appendChild(bt);grid.insertBefore(c,grid.firstChild)}
+ if(!NATIVE&&Object.keys(UPGRADES).some(k=>(prof.up[k]||0)<UPGRADES[k].costs.length)){const c=el('div','item bestval');let left=0,nl=0;Object.keys(UPGRADES).forEach(k=>{for(let l=(prof.up[k]||0);l<UPGRADES[k].costs.length;l++){left+=[99,199,299][l];nl++}});const save=left-999;if(save>0)c.appendChild(el('div','bvtag','BEST VALUE'));c.appendChild(el('div','upic','⚡'));c.appendChild(el('h4','','Max Everything'));c.appendChild(el('p','',save>0?'All '+nl+' remaining upgrade levels, instantly. One by one that\'s $'+(left/100).toFixed(2)+'.':'Every upgrade at max level, instantly.'));if(save>0)c.appendChild(el('div','bvsave','You save $'+(save/100).toFixed(2)+' ('+Math.round(save/left*100)+'% off)'));const bt=el('div','ibtns');bt.appendChild(usdBtn('$9.99','Max All Upgrades bundle',()=>{grantItem('up_all');$('#shopNote').textContent='⚡ All upgrades maxed!';renderShop()},'up_all'));c.appendChild(bt);grid.insertBefore(c,grid.firstChild)}
  $('#shopNote').textContent=$('#shopNote').textContent||'Upgrades are permanent and work in every mode except the Daily Challenge.';
 }
 function usdBtn(price,name,onOk,id){const u=el('button','usd',price);u.onclick=()=>demoBuy(name,price,onOk,id);return u}
