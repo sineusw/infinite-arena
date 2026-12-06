@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "build = build and upload a new build; submit = send the latest uploaded build to App Review; status = print the App Store review status (read-only)"
+        description: "build = build and upload a new build (TestFlight); submit = send the latest uploaded build to App Review (manual release); withdraw = pull the version out of App Review and set manual release; status = print the App Store review status (read-only)"
         type: choice
-        options: [build, submit, status]
+        options: [build, submit, withdraw, status]
         default: build
 
 concurrency:
@@ -139,9 +139,29 @@ jobs:
                 UI.important("BUILD #{b.version}: processing=#{b.processing_state} expired=#{b.expired}")
               end
             end
+            # Pull the version out of App Review (reversible: resubmit any time) and make release manual.
+            lane :withdraw do
+              api_token
+              app = Spaceship::ConnectAPI::App.find(ENV.fetch("BUNDLE_ID")) or UI.user_error!("App not found")
+              subs = app.get_review_submissions(filter: { state: "WAITING_FOR_REVIEW,IN_REVIEW,READY_FOR_REVIEW" }) rescue []
+              subs.each { |s| UI.important("Cancelling review submission #{s.id} (#{s.state})"); s.cancel_submission }
+              if subs.empty?
+                app.get_app_store_versions.each do |v|
+                  sub = v.fetch_app_store_version_submission rescue nil
+                  if sub then UI.important("Deleting legacy submission for #{v.version_string}"); sub.delete! end
+                end
+              end
+              sleep 10
+              app.get_app_store_versions.each do |v|
+                next if v.app_store_state == "READY_FOR_SALE"
+                v.update(attributes: { releaseType: "MANUAL" }) rescue UI.error("Could not set manual release on #{v.version_string}: #{$!}")
+                v = Spaceship::ConnectAPI::AppStoreVersion.get(app_store_version_id: v.id) rescue v
+                UI.important("VERSION #{v.version_string}: state=#{v.app_store_state} release=#{v.release_type}")
+              end
+            end
             # Attach the newest processed 1.0 build to the version and send it to App Review.
             lane :submit_review do
-              upload_to_app_store(api_key: api_token, app_identifier: ENV.fetch("BUNDLE_ID"), platform: "ios", app_version: "1.0", skip_binary_upload: true, skip_metadata: true, skip_screenshots: true, run_precheck_before_submit: false, force: true, submit_for_review: true, automatic_release: true, reject_if_possible: false, submission_information: { add_id_info_uses_idfa: false, export_compliance_uses_encryption: false })
+              upload_to_app_store(api_key: api_token, app_identifier: ENV.fetch("BUNDLE_ID"), platform: "ios", app_version: "1.0", skip_binary_upload: true, skip_metadata: true, skip_screenshots: true, run_precheck_before_submit: false, force: true, submit_for_review: true, automatic_release: false, reject_if_possible: false, submission_information: { add_id_info_uses_idfa: false, export_compliance_uses_encryption: false })
             end
           end
           RUBY
@@ -237,3 +257,7 @@ jobs:
       - name: App Store status
         if: inputs.mode == 'status'
         run: fastlane ios status
+
+      - name: Withdraw from App Review
+        if: inputs.mode == 'withdraw'
+        run: fastlane ios withdraw
