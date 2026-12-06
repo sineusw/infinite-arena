@@ -18,3 +18,4 @@
 - 2026-12-01: December snow + winter lines. In December only, faint background snowflakes (drawSnow, 26 phone/52 desktop, under all gameplay). New welcome_winter pool (Petty 4, Daisy 2, Mick 2) on ~35% of December welcomes for returning players; holiday pools still take priority. V=3. Open PR #42 (store: BEST VALUE badge + real savings on Max Everything from remaining levels) awaits Winsor's OK.
 
 - 2026-12-01: Leaderboards: iPhone = Game Center (ia.classic.best, ia.survival.best [seconds], ia.bossrush.best; plugin mobile/plugins/game-center; created by store/gc_setup.py via the "Game Center setup" workflow); web = Firebase boards (unchanged). Builds go to TestFlight only; Winsor approves before App Store.
+- 2026-12-05: PR #42 merged (approved by Winsor): Max Everything shows BEST VALUE badge + real savings computed from remaining levels at current prices.
