@@ -62,6 +62,7 @@ button{font:inherit;cursor:pointer}
 .dcard .df{display:flex;justify-content:space-between;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.1);font-size:12px;color:var(--muted)}
 .dcard .dp{padding:7px 14px;border-radius:10px;font-weight:900;font-size:13px;color:#0b0c1a;background:linear-gradient(90deg,#3dd6ff,#3dff9a)}
 #msg{font-weight:700;font-size:13.5px;line-height:1.3;max-height:2.6em;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#counterCharge{font-size:12px;font-weight:800;color:var(--pu)}
 #msg.good{color:var(--pu)}#msg.bad{color:#ff8ad8}#msg.boss{color:#ff6b6b}#msg.tut{color:#fff}
 #irow{display:flex;gap:6px;align-items:center;min-height:22px}
 #chips{display:flex;gap:5px;flex:1;overflow:hidden;flex-wrap:nowrap;min-width:0}
@@ -272,6 +273,7 @@ body.onmenu #hud,body.onmenu #info{display:none!important}
   <div id="info">
    <div id="twistB"></div>
    <div id="msg" class="menuLine"></div>
+   <div id="counterCharge" class="hidden"></div>
    <div id="irow"><div id="chips"></div><div id="chase" class="hidden"></div><button class="hbtn hidden" id="skipTut">Skip tutorial</button></div>
   </div>
   <div id="wrap">
@@ -807,7 +809,7 @@ let G=null,C=null,paused=false;
 const MODES={
  classic:{name:'Classic',ic:'🎯',desc:'Grab orbs to clear endless levels. A boss shows up every 10 levels.',col:'scores'},
  survival:{name:'Survival',ic:'⏱️',desc:'How long can you last? No levels. A tougher wave hits every 20 seconds.',col:'survival'},
- boss:{name:'Boss Rush',ic:'👹',desc:'Boss fight after boss fight. Each boss is tougher than the last.',col:'bossrush'},
+ boss:{name:'Boss Rush',ic:'👹',desc:'Graze incoming bullets to charge a counterstrike. Collect an orb to spend your charge, or risk holding out for a full pulse that clears nearby bullets.',col:'bossrush'},
  daily:{name:'Daily',ic:'📅',desc:'Today\u2019s challenge: the same run for everyone, with a special twist. Upgrades are off so it\u2019s fair. New one every day!',col:'daily'}
 };
 let selMode=MODES[lsGet('ia_mode')]?lsGet('ia_mode'):'classic';
@@ -823,13 +825,14 @@ function todayTwist(){return TWISTS[hashStr('twist'+dayStr())%TWISTS.length]}
 function upLvl(k){return G&&G.mode==='daily'?0:(prof.up[k]||0)}
 function arenaFor(level){if(G.mode==='boss'||G.tutorial)return'normal';if(G.mode!=='survival'&&level%10===0)return'normal';return ARENAS[Math.floor((level-1)/10)%ARENAS.length]}
 const WAVE=20;
+const COUNTER_MAX=3, COUNTER_RADIUS=130;
 function fmtTime(sec){sec=Math.max(0,Math.floor(sec));return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0')}
 function metricOf(){return G.mode==='survival'?Math.floor(G.survT):G.score}
 function isClassicLike(){return G.mode==='classic'||G.mode==='daily'}
 function fmtMetric(mode,v){return mode==='survival'?fmtTime(v):Number(v).toLocaleString()}
 function newG(){return{mode:'classic',survT:0,waveT:WAVE,level:0,score:0,lives:3,phase:'intro',t:0,shake:0,inv:0,parts:[],pops:[],clock:0,combo:0,comboT:0,shield:false,
  pu:{slow:0,magnet:0,shrink:0,ghost:0,x2:0},db:{slow:0,rev:0,big:0,fog:0,turbo:0,nopower:0},
- item:null,puT:6,curse:null,cuT:8,bossKills:0,zaps:[],msg:'',msgCls:'',msgT:0,
+ item:null,puT:6,curse:null,cuT:8,bossKills:0,counterCharge:0,zaps:[],msg:'',msgCls:'',msgT:0,
  lava:[],lavaT:3,ins:0,wind:{a:0,t:0},pv:{x:0,y:0},sm:0,smCd:0,perfect:0,perfectTotal:0,lvHit:false,arena:'normal',twist:null,beams:[],b:[],ch:[],las:[],mines:[],da:[],wells:[],tur:[],bul:[],boss:null,orb:null,got:0,tl:[],tlHit:false,tlNc:0}}
 function spawnPoint(minD,margin,avoid){
  margin=margin||30;let x,y;
@@ -896,7 +899,7 @@ function nextLevel(){
   G.tur.push({x:edge.x,y:edge.y,r:13,t:rnd(.5,1.5)*C.fireEvery+1})
  }
  G.laserT=C.laserEvery?1.2:0;G.mineT=C.mineEvery?1.5:0;
- G.got=0;G.lvT=0;newOrb();
+ G.got=0;G.lvT=0;G.counterCharge=0;newOrb();
  $('#prog').classList.toggle('boss',C.boss);
  hud();
  if(G.mode==='classic')track('level',G.level);
@@ -909,7 +912,7 @@ function applyTwist(){
  if(t==='giant')C.size*=1.4;
  if(t==='dark'&&!C.boss)C.dark=C.dark||{a:.85,vr:175};
 }
-function beginIntro(){G.phase='intro';G.t=C.boss?1.6:1.2;setMsg(C.boss?'⚠ BOSS: '+G.boss.name+'. Grab orbs to zap it!':G.mode==='survival'?'⏱️ Survival: how long can you last?':'Level '+G.level+': get ready…',C.boss?'boss':'',G.t)}
+function beginIntro(){G.phase='intro';G.t=C.boss?1.6:1.2;setMsg(C.boss?'⚠ BOSS: '+G.boss.name+'. '+(G.mode==='boss'?'Graze bullets, then grab an orb.':'Grab orbs to zap it!'):G.mode==='survival'?'⏱️ Survival: how long can you last?':'Level '+G.level+': get ready…',C.boss?'boss':'',G.t)}
 /* ================= BOSSES ================= */
 const BOSS_ORDER=['blob','clock','eye','hexa','wyrm','gemini','storm','omega'];
 const BOSS_TYPES={
@@ -947,10 +950,20 @@ function bossEnrage(b){
  b.flash=.4;G.shake=.5;snd('roar');buzz([100,50,100]);setMsg('⚠ '+b.name+' is ENRAGED! It’s faster now. A power-up dropped!','boss',2.8);
  if(!G.item){const p=spawnPoint(140,50,b);G.item={x:p.x,y:p.y,k:pick(['shield','slow','ghost','magnet']),life:9}}
 }
+function collectBossOrb(orb){
+ const charge=G.counterCharge;
+ G.counterCharge=0;
+ G.zaps.push({x:orb.x,y:orb.y,damage:1+charge});
+ snd('zap');
+ if(charge!==COUNTER_MAX)return;
+ G.bul=G.bul.filter(b=>dist(orb.x,orb.y,b.x,b.y)>COUNTER_RADIUS);
+ burst(orb.x,orb.y,T.pu,32,260);
+ pop(orb.x,orb.y-45,'COUNTER PULSE!',T.pu);
+}
 function zapBoss(b,z){
- b.hp--;b.flash=.15;snd('bosshit');buzz(30);G.shake=Math.max(G.shake,.2);burst(z.x,z.y,'#ffffff',20,200);
+ b.hp=Math.max(0,b.hp-(z.damage??1));b.flash=.15;snd('bosshit');buzz(30);G.shake=Math.max(G.shake,.2);burst(z.x,z.y,'#ffffff',20,200);
  if(b.key==='blob'&&G.b.length<8){const a=rnd(0,7),v=120+b.tier*6;G.b.push({x:z.x,y:z.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:9})}
- if(b.hp<=b.max/2)bossEnrage(b);
+ if(b.hp>0&&b.hp<=b.max/2)bossEnrage(b);
  hud();if(b.hp<=0)bossDefeated();
 }
 function updateBoss(dt,edt){
@@ -1137,7 +1150,7 @@ function showPrompt(){
  if(!show.length)return false;
  promptKeys=list.map(i=>i.key);
  $('#pTitle').textContent=(C.boss?'⚠ BOSS LEVEL ':'LEVEL ')+G.level;
- $('#pSub').textContent=C.boss?'A boss is here. Grab orbs to zap it!':'Here’s what’s new:';
+ $('#pSub').textContent=C.boss?(G.mode==='boss'?'Graze bullets to charge. Grab an orb to counterstrike.':'A boss is here. Grab orbs to zap it!'):'Here’s what’s new:';
  const box=$('#pList');box.innerHTML='';
  show.forEach(({t,k})=>{
   const row=el('div','nitem');row.appendChild(iconFor(t,k));
@@ -1163,7 +1176,7 @@ function hit(){
  if(G.inv>0||G.pu.ghost>0||G.phase!=='play')return;
  if(G.shield){G.shield=false;G.inv=1;burst(P.x,P.y,T.pu,30,240);snd('pu');buzz(60);setMsg('🛡️ Shield blocked the hit!','good');return}
  if(G.tutorial){G.inv=1.2;G.shake=.3;snd('hit');burst(P.x,P.y,T.enemy,24,220);setMsg('Ouch! In a real game that costs a heart.','bad',2.5);return}
- G.lives--;G.lvHit=true;G.tlHit=true;G.perfect=0;G.nc=0;G.ncT=0;G.inv=1.6;G.shake=.35;G.combo=0;G.comboT=0;snd('hit');burst(P.x,P.y,T.enemy,36,260);
+ G.counterCharge=0;G.lives--;G.lvHit=true;G.tlHit=true;G.perfect=0;G.nc=0;G.ncT=0;G.inv=1.6;G.shake=.35;G.combo=0;G.comboT=0;snd('hit');burst(P.x,P.y,T.enemy,36,260);
  buzz([120,60,120]);G.hflash=.35;
  hud();
  if(G.lives<=0){gameOver();return}
@@ -1412,12 +1425,17 @@ $('#quit').onclick=toMenu;$('#overMenu').onclick=toMenu;
 
 /* ================= UPDATE ================= */
 function slowMo(){if(!G||G.tutorial||G.smCd>0)return;G.sm=.5;G.smCd=6;pop(P.x,P.y-30,'WHOA!',T.pu);snd('near');buzz([10,20,10]);const v=addScore(25*G.level);pop(P.x,P.y-14,'+'+v,T.orb)}
-function nearCheck(e){
+function nearCheck(e,chargeCounter=false){
  if(e.nm&&G.clock<e.nm)return;
  const g=dist(P.x,P.y,e.x,e.y)-(P.r+e.r);
  if(g>0&&g<9){e.nm=G.clock+1.5;G.nc=(G.ncT>0?(G.nc||0):0)+1;G.ncT=2.5;G.ncBest=Math.max(G.ncBest||0,G.nc);G.tlNc=Math.max(G.tlNc||0,G.nc);
   const c=G.nc,v=addScore(5*G.level*Math.min(c,10));pop(P.x,P.y-18,(g<4?'RAZOR!':'CLOSE!')+(c>1?' x'+c:'')+' +'+v,c>=3?T.pu:T.orb);snd('near');buzz(c>=3?8+c*2:8);track('near',1);if(c>=5)track('chain',c);
   if(c===3||c===5||c===8||c===12){const t=c>=12?'UNTOUCHABLE':c>=8?'MADMAN':c>=5?'DAREDEVIL':'RISKY';pop(P.x,P.y-40,t+' x'+c+'!',T.pu);snd('fanfare');buzz([15,20,15,20,40]);G.flash=.12;burst(P.x,P.y,T.pu,14+c*2,200)}
+  if(chargeCounter&&G.mode==='boss'&&G.boss&&!e.counterCredited&&G.counterCharge<COUNTER_MAX){
+   e.counterCredited=true;
+   G.counterCharge++;
+   if(G.counterCharge===COUNTER_MAX)pop(P.x,P.y-57,'COUNTER READY!',T.pu);
+  }
   if(g<4)slowMo()}
 }
 /* ---------- joystick (phones/tablets) ---------- */
@@ -1510,7 +1528,7 @@ function update(dt){
   snd('orb',G.combo);buzz(G.combo>=3?12+G.combo*3:10);burst(o.x,o.y,T.orb,18+G.combo*3,180+G.combo*15);track('orbs',1);track('combo',G.combo);
   if(G.combo===4||G.combo===6||G.combo===8){snd('fanfare');buzz([20,20,20,20,40]);pop(P.x,P.y-36,'COMBO x'+G.combo+'!',T.pu);G.flash=.15}
   G.got++;if(G.tut)G.tut.got++;
-  if(G.boss){G.zaps.push({x:o.x,y:o.y});snd('zap');newOrb();hud()}
+  if(G.boss){collectBossOrb(o);newOrb();hud()}
   else if(!G.tutorial&&G.mode!=='survival'&&G.got>=C.orbs){hud();levelClear(100*G.level,false);return}
   else{newOrb();hud()}
  }
@@ -1561,7 +1579,7 @@ function update(dt){
   if(G.las.some(l=>l.t>=l.warn&&Math.abs((l.h?P.y:P.x)-l.pos)<l.w/2+P.r-2))return hit();
   if(G.mines.some(m=>m.t>=m.fuse&&dist(P.x,P.y,m.x,m.y)<m.R+P.r-4))return hit();
   if(G.lava.some(l=>l.t>1.1&&l.t<6&&dist(P.x,P.y,l.x,l.y)<l.r*.85+P.r*.4))return hit();
-  if(!G.tutorial){G.b.forEach(nearCheck);G.ch.forEach(nearCheck);G.da.forEach(nearCheck);G.bul.forEach(nearCheck)}
+  if(!G.tutorial){G.b.forEach(e=>nearCheck(e));G.ch.forEach(e=>nearCheck(e));G.da.forEach(e=>nearCheck(e));G.bul.forEach(b=>nearCheck(b,true))}
   if(!G.tutorial&&G.smCd<=0){
    let close=G.las.some(l=>l.t>=l.warn&&Math.abs((l.h?P.y:P.x)-l.pos)-l.w/2-P.r<16)||G.beams.some(bm=>bm.t>=bm.warn&&segDist(P.x,P.y,bm.x,bm.y,bm.x+Math.cos(bm.a)*1000,bm.y+Math.sin(bm.a)*1000)-bm.w/2-P.r<16)
     ||G.da.some(d=>d.st==='dash'&&dist(P.x,P.y,d.x,d.y)-d.r-P.r<18)||(G.boss&&bossBodies(G.boss).some(e=>dist(P.x,P.y,e.x,e.y)-e.r-P.r<16))||G.lava.some(l=>l.t>1.1&&l.t<6&&dist(P.x,P.y,l.x,l.y)-l.r*.85-P.r<10);
@@ -1812,6 +1830,13 @@ function renderInfo(){
   else if(G.mode==='survival'){text='⏱️ Survival · Wave '+G.level+' · next wave in '+Math.ceil(G.waveT)+'s'+(C.dark?' · 🌑 '+Math.round(C.dark.a*100)+'%':'');cls=''}
   else{const left=C.orbs-G.got;text=(G.mode==='daily'?'📅 ':'')+(G.arena!=='normal'?ARENA_INFO[G.arena].ic+' ':'')+'Level '+G.level+': grab '+left+' more orb'+(left===1?'':'s')+(10-G.level%10<=3?' · 👹 Boss in '+(10-G.level%10):'')+(C.dark?' · 🌑 Darkness '+Math.round(C.dark.a*100)+'%':'');cls=''}
  }else{text=G.msg;cls=G.msgCls}
+ const meter=$('#counterCharge');
+ const showCounter=G.mode==='boss'&&!!G.boss&&G.phase!=='over';
+ meter.classList.toggle('hidden',!showCounter);
+ if(showCounter){
+  const value=G.counterCharge===COUNTER_MAX?'Counter ready · grab an orb':'Counter '+G.counterCharge+'/'+COUNTER_MAX+' · graze bullets to charge';
+  if(meter.textContent!==value)meter.textContent=value;
+ }
  const key=cls+'|'+text;if(key===lastMsg)return;lastMsg=key;
  const m=$('#msg');m.textContent=text;m.className=cls;
 }
